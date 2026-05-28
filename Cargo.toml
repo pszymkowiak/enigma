@@ -10,6 +10,22 @@ members = [
     "crates/enigma-proxy",
     "crates/enigma-web",
     "crates/enigma-auth",
+    "crates/enigma-gui",
+]
+# Exclude enigma-gui from `cargo build` at the workspace root so the desktop
+# GUI's Tauri toolchain (webkit2gtk on Linux, etc.) isn't required for normal
+# server/CLI builds. Build it explicitly with `cargo build -p enigma-gui` or
+# `cargo tauri build` inside crates/enigma-gui/.
+default-members = [
+    "crates/enigma-core",
+    "crates/enigma-storage",
+    "crates/enigma-keys",
+    "crates/enigma-cli",
+    "crates/enigma-s3",
+    "crates/enigma-raft",
+    "crates/enigma-proxy",
+    "crates/enigma-web",
+    "crates/enigma-auth",
 ]
 
 [workspace.package]
