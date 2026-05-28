@@ -96,6 +96,12 @@ pub enum ProviderType {
     S3Compatible,
     Azure,
     Gcs,
+    /// Microsoft OneDrive (Personal / Business) via Microsoft Graph + OAuth2
+    /// device code flow. Tokens live in `<config_dir>/oauth_tokens.enc`.
+    Onedrive,
+    /// Google Drive (personal or Workspace) via Drive v3 + OAuth2 device code
+    /// flow. Tokens live in `<config_dir>/oauth_tokens.enc`.
+    Gdrive,
 }
 
 impl fmt::Display for ProviderType {
@@ -106,6 +112,8 @@ impl fmt::Display for ProviderType {
             ProviderType::S3Compatible => write!(f, "s3compatible"),
             ProviderType::Azure => write!(f, "azure"),
             ProviderType::Gcs => write!(f, "gcs"),
+            ProviderType::Onedrive => write!(f, "onedrive"),
+            ProviderType::Gdrive => write!(f, "gdrive"),
         }
     }
 }
@@ -122,6 +130,8 @@ impl std::str::FromStr for ProviderType {
             }
             "azure" => Ok(ProviderType::Azure),
             "gcs" => Ok(ProviderType::Gcs),
+            "onedrive" | "one-drive" | "msgraph" => Ok(ProviderType::Onedrive),
+            "gdrive" | "google-drive" | "googledrive" => Ok(ProviderType::Gdrive),
             _ => Err(crate::error::EnigmaError::InvalidProviderType(
                 s.to_string(),
             )),

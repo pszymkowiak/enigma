@@ -67,7 +67,7 @@ pub async fn run(source: &Path, base_dir: &Path, cli_passphrase: &Option<String>
         );
         map
     } else {
-        init_providers(&config.providers, &db).await?
+        init_providers(&config.providers, &db, base_dir, passphrase.as_deref()).await?
     };
 
     let provider_infos = db.list_providers()?;

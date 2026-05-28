@@ -10,7 +10,22 @@ thiserror.workspace = true
 anyhow.workspace = true
 tracing.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 sha2.workspace = true
+
+# Crypto (used by OAuth token store)
+aes-gcm = { workspace = true, optional = true }
+argon2 = { workspace = true, optional = true }
+hkdf = { workspace = true, optional = true }
+rand = { workspace = true, optional = true }
+zeroize = { workspace = true, optional = true }
+chrono = { workspace = true, optional = true }
+base64 = { workspace = true, optional = true }
+
+# HTTP (OAuth + Drive/Graph REST backends)
+reqwest = { workspace = true, optional = true }
+url = { workspace = true, optional = true }
+urlencoding = { workspace = true, optional = true }
 
 # Cloud SDKs (behind features)
 aws-sdk-s3 = { workspace = true, optional = true }
@@ -20,12 +35,29 @@ azure_storage_blobs = { workspace = true, optional = true }
 google-cloud-storage = { workspace = true, optional = true }
 
 [features]
-default = ["s3", "azure", "gcs"]
+default = ["s3", "azure", "gcs", "onedrive", "gdrive"]
 s3 = ["dep:aws-sdk-s3", "dep:aws-config"]
 azure = ["dep:azure_storage", "dep:azure_storage_blobs"]
 gcs = ["dep:google-cloud-storage"]
+# OAuth-based REST backends share the oauth module.
+oauth = [
+    "dep:reqwest",
+    "dep:url",
+    "dep:urlencoding",
+    "dep:aes-gcm",
+    "dep:argon2",
+    "dep:hkdf",
+    "dep:rand",
+    "dep:zeroize",
+    "dep:chrono",
+    "dep:base64",
+]
+onedrive = ["oauth"]
+gdrive = ["oauth"]
 
 [dev-dependencies]
 tempfile = "3"
 uuid.workspace = true
 enigma-core.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread"] }
+wiremock = "0.6"

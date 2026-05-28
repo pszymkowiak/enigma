@@ -76,6 +76,34 @@ enum Commands {
         /// The plaintext value to encrypt
         value: String,
     },
+
+    /// Manage OAuth credentials for cloud backends (OneDrive, Google Drive)
+    Auth {
+        #[command(subcommand)]
+        action: AuthAction,
+    },
+}
+
+#[derive(Subcommand)]
+enum AuthAction {
+    /// Log in to a cloud provider via OAuth2 device code flow.
+    Login {
+        /// Provider: `onedrive` or `gdrive`.
+        provider: String,
+        /// OAuth client_id (from your Microsoft Entra ID or Google Cloud app registration).
+        #[arg(long)]
+        client_id: String,
+        /// OAuth client_secret (required for Google; not used for Microsoft).
+        #[arg(long)]
+        client_secret: Option<String>,
+    },
+    /// Show OAuth login status for all providers.
+    Status,
+    /// Forget OAuth credentials for a provider.
+    Logout {
+        /// Provider: `onedrive` or `gdrive`.
+        provider: String,
+    },
 }
 
 /// Get passphrase from CLI arg, env var, or interactive prompt.
@@ -137,11 +165,32 @@ fn main() -> anyhow::Result<()> {
             rt.block_on(commands::verify::run(backup_id, &base_dir, &cli.passphrase))
         }
         Commands::Config => commands::config::run(&base_dir),
-        Commands::Gc { dry_run } => rt.block_on(commands::gc::run(&base_dir, dry_run)),
+        Commands::Gc { dry_run } => {
+            rt.block_on(commands::gc::run(&base_dir, dry_run, &cli.passphrase))
+        }
         Commands::EncryptCred { ref value } => rt.block_on(commands::encrypt_cred::run(
             value,
             &base_dir,
             &cli.passphrase,
         )),
+        Commands::Auth { ref action } => match action {
+            AuthAction::Login {
+                provider,
+                client_id,
+                client_secret,
+            } => rt.block_on(commands::auth::login(
+                provider,
+                client_id,
+                client_secret.as_deref(),
+                &base_dir,
+                &cli.passphrase,
+            )),
+            AuthAction::Status => {
+                rt.block_on(commands::auth::status(&base_dir, &cli.passphrase))
+            }
+            AuthAction::Logout { provider } => {
+                rt.block_on(commands::auth::logout(provider, &base_dir, &cli.passphrase))
+            }
+        },
     }
 }
