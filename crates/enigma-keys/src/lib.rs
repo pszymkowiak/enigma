@@ -1,5 +1,6 @@
 pub mod local;
 pub mod provider;
+pub mod replicated;
 
 pub mod factory;
 

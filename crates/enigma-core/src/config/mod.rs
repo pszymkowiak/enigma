@@ -47,6 +47,38 @@ pub struct EnigmaSettings {
     /// Secret name prefix used in vault backends (default: "enigma-key").
     #[serde(default)]
     pub secret_prefix: Option<String>,
+    /// Key replication write policy when `key_replicas` is non-empty:
+    /// "all" (default), "quorum", or "best_effort".
+    #[serde(default)]
+    pub key_write_policy: Option<String>,
+    /// Optional replica key managers for multi-vault replication & failover.
+    #[serde(default)]
+    pub key_replicas: Vec<KeyReplicaConfig>,
+}
+
+/// Configuration for a replica key manager backend.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct KeyReplicaConfig {
+    /// Human-readable name (e.g. "aws-backup", "azure-eu").
+    pub name: String,
+    /// Provider type: "local", "aws-secretsmanager", "azure-keyvault", or "gcp-secretmanager".
+    #[serde(rename = "type")]
+    pub provider_type: String,
+    /// Keyfile path (for local replica).
+    #[serde(default)]
+    pub keyfile_path: Option<String>,
+    /// Azure Key Vault URL (for azure-keyvault replica).
+    #[serde(default)]
+    pub vault_url: Option<String>,
+    /// GCP project ID (for gcp-secretmanager replica).
+    #[serde(default)]
+    pub gcp_project_id: Option<String>,
+    /// AWS region (for aws-secretsmanager replica).
+    #[serde(default)]
+    pub aws_region: Option<String>,
+    /// Secret name prefix (default: "enigma-key").
+    #[serde(default)]
+    pub secret_prefix: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -171,6 +203,8 @@ impl EnigmaConfig {
                 gcp_project_id: None,
                 aws_region: None,
                 secret_prefix: None,
+                key_write_policy: None,
+                key_replicas: vec![],
             },
             providers: vec![],
         }

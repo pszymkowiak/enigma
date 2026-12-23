@@ -26,6 +26,25 @@ enum Commands {
     /// Initialize Enigma configuration and keyfile
     Init,
 
+    /// Interactive setup wizard (TUI) for key managers, replication, and backends
+    Setup,
+
+    /// Manage encryption keys and multi-key-manager replication
+    Keys {
+        #[command(subcommand)]
+        action: KeysAction,
+    },
+
+    /// Check for or install Enigma updates from GitHub Releases
+    Update {
+        /// Only check if a newer version is available
+        #[arg(long)]
+        check: bool,
+        /// Install a specific version tag (e.g. v0.1.4)
+        #[arg(long)]
+        version: Option<String>,
+    },
+
     /// Backup a directory
     Backup {
         /// Path to the directory or file to backup
@@ -78,6 +97,16 @@ enum Commands {
     },
 }
 
+#[derive(Subcommand)]
+enum KeysAction {
+    /// Show reachability and sync status across primary and replica key managers
+    Status,
+    /// Backfill missing keys from primary to replicas and detect key drift
+    Sync,
+    /// Rotate the active encryption key and replicate according to policy
+    Rotate,
+}
+
 /// Get passphrase from CLI arg, env var, or interactive prompt.
 pub fn get_passphrase(cli_passphrase: &Option<String>) -> anyhow::Result<String> {
     if let Some(p) = cli_passphrase {
@@ -113,6 +142,15 @@ fn main() -> anyhow::Result<()> {
 
     match cli.command {
         Commands::Init => rt.block_on(commands::init::run(&base_dir, &cli.passphrase)),
+        Commands::Setup => rt.block_on(commands::setup::run(&base_dir, &cli.passphrase)),
+        Commands::Keys { ref action } => match action {
+            KeysAction::Status => rt.block_on(commands::keys::status(&base_dir, &cli.passphrase)),
+            KeysAction::Sync => rt.block_on(commands::keys::sync(&base_dir, &cli.passphrase)),
+            KeysAction::Rotate => rt.block_on(commands::keys::rotate(&base_dir, &cli.passphrase)),
+        },
+        Commands::Update { check, ref version } => {
+            rt.block_on(commands::update::run(check, version.as_deref()))
+        }
         Commands::Backup { ref path } => {
             rt.block_on(commands::backup::run(path, &base_dir, &cli.passphrase))
         }
