@@ -1,6 +1,6 @@
 use anyhow::Result;
 use indicatif::{ProgressBar, ProgressStyle};
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 
 use enigma_core::config::EnigmaConfig;
 use enigma_core::crypto::decrypt_chunk;
@@ -9,6 +9,36 @@ use enigma_core::manifest::ManifestDb;
 use enigma_core::types::{ChunkHash, EncryptedChunk, KeyMaterial};
 
 use super::providers::init_providers;
+
+/// Safely join a relative archive entry path onto `dest`, rejecting absolute paths,
+/// Windows prefixes, and parent-directory (`..`) traversal components.
+fn safe_dest_path(dest: &Path, file_path: &str) -> Result<PathBuf> {
+    if file_path.is_empty() || file_path.contains('\0') {
+        anyhow::bail!("Refusing to restore invalid empty or NUL-containing path");
+    }
+
+    let rel = Path::new(file_path);
+    if rel.is_absolute() {
+        anyhow::bail!("Refusing to restore absolute path: {file_path}");
+    }
+
+    let mut clean = PathBuf::new();
+    for component in rel.components() {
+        match component {
+            Component::Normal(part) => clean.push(part),
+            Component::CurDir => {}
+            Component::ParentDir | Component::RootDir | Component::Prefix(_) => {
+                anyhow::bail!("Refusing to restore unsafe path (traversal): {file_path}");
+            }
+        }
+    }
+
+    if clean.as_os_str().is_empty() {
+        anyhow::bail!("Refusing to restore path resolving to destination root: {file_path}");
+    }
+
+    Ok(dest.join(clean))
+}
 
 pub async fn run(
     backup_id: &str,
@@ -99,7 +129,7 @@ pub async fn run(
     for (file_id, file_path, _file_size, file_hash) in &files {
         pb.set_message(file_path.clone());
 
-        let dest_file = dest.join(file_path);
+        let dest_file = safe_dest_path(dest, file_path)?;
         if let Some(parent) = dest_file.parent() {
             std::fs::create_dir_all(parent)?;
         }
@@ -201,4 +231,33 @@ pub async fn run(
     println!("\nRestore completed: {} files", files.len());
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn safe_dest_path_accepts_relative_paths() {
+        let dest = Path::new("/tmp/restore");
+        assert_eq!(
+            safe_dest_path(dest, "docs/report.pdf").unwrap(),
+            PathBuf::from("/tmp/restore/docs/report.pdf")
+        );
+        assert_eq!(
+            safe_dest_path(dest, "./nested/file.txt").unwrap(),
+            PathBuf::from("/tmp/restore/nested/file.txt")
+        );
+    }
+
+    #[test]
+    fn safe_dest_path_rejects_traversal_and_absolute() {
+        let dest = Path::new("/tmp/restore");
+        assert!(safe_dest_path(dest, "../evil.txt").is_err());
+        assert!(safe_dest_path(dest, "a/../../evil.txt").is_err());
+        assert!(safe_dest_path(dest, "/etc/passwd").is_err());
+        assert!(safe_dest_path(dest, "").is_err());
+        assert!(safe_dest_path(dest, ".").is_err());
+        assert!(safe_dest_path(dest, "bad\0name").is_err());
+    }
 }

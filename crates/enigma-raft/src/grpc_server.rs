@@ -87,21 +87,26 @@ impl RaftService for EnigmaRaftGrpcServer {
             return Err(Status::invalid_argument("Snapshot payload too short"));
         }
 
-        let meta_len = u64::from_le_bytes(
+        let meta_len_u64 = u64::from_le_bytes(
             payload[0..8]
                 .try_into()
                 .map_err(|_| Status::invalid_argument("Invalid metadata length encoding"))?,
-        ) as usize;
+        );
+        let meta_len = usize::try_from(meta_len_u64)
+            .map_err(|_| Status::invalid_argument("Snapshot metadata length overflows usize"))?;
+        let meta_end = 8usize
+            .checked_add(meta_len)
+            .ok_or_else(|| Status::invalid_argument("Snapshot metadata length overflow"))?;
 
-        if payload.len() < 8 + meta_len {
+        if payload.len() < meta_end {
             return Err(Status::invalid_argument("Snapshot metadata truncated"));
         }
 
         let (vote, meta): (Vote<u64>, SnapshotMeta<u64, BasicNode>) =
-            serde_json::from_slice(&payload[8..8 + meta_len])
+            serde_json::from_slice(&payload[8..meta_end])
                 .map_err(|e| Status::invalid_argument(format!("Invalid snapshot metadata: {e}")))?;
 
-        let db_bytes = payload[8 + meta_len..].to_vec();
+        let db_bytes = payload[meta_end..].to_vec();
 
         tracing::info!(
             snapshot_id = %meta.snapshot_id,

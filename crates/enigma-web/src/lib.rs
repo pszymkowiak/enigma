@@ -28,19 +28,45 @@ pub async fn start_web_server(
         admin_pass: config.admin_pass.clone(),
     });
 
-    if state.jwt_secret == "enigma-jwt-secret-change-me" {
-        tracing::warn!("Using default JWT secret — set jwt_secret in config for production!");
-    }
+    let addr: SocketAddr = config.listen_addr.parse()?;
+    let is_loopback = addr.ip().is_loopback();
 
-    if state.admin_user == "admin" && state.admin_pass == "enigma" {
-        tracing::warn!(
-            "Using default admin credentials — change admin_user/admin_pass in config for production!"
-        );
+    let using_default_jwt = state.jwt_secret == "enigma-jwt-secret-change-me";
+    let using_default_admin = state.admin_user == "admin" && state.admin_pass == "enigma";
+
+    if !is_loopback {
+        if using_default_jwt {
+            anyhow::bail!(
+                "Refusing to start web server on non-loopback address {addr} with default jwt_secret"
+            );
+        }
+        if state.jwt_secret.len() < 32 {
+            anyhow::bail!(
+                "Refusing to start web server on non-loopback address {addr}: jwt_secret must be at least 32 bytes"
+            );
+        }
+        if using_default_admin {
+            anyhow::bail!(
+                "Refusing to start web server on non-loopback address {addr} with default admin credentials"
+            );
+        }
+    } else {
+        if using_default_jwt {
+            tracing::warn!("Using default JWT secret — set jwt_secret in config for production!");
+        } else if state.jwt_secret.len() < 32 {
+            tracing::warn!(
+                "JWT secret is shorter than 32 bytes — use a stronger secret in production!"
+            );
+        }
+        if using_default_admin {
+            tracing::warn!(
+                "Using default admin credentials — change admin_user/admin_pass in config for production!"
+            );
+        }
     }
 
     let app = routes::build_router(state);
 
-    let addr: SocketAddr = config.listen_addr.parse()?;
     tracing::info!("Starting web interface on http://{addr}");
 
     let listener = tokio::net::TcpListener::bind(addr).await?;

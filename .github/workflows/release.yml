@@ -41,6 +41,9 @@ jobs:
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-latest
             archive: tar.gz
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            archive: zip
 
     steps:
       - name: Checkout
@@ -58,6 +61,10 @@ jobs:
       - name: Install protoc (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+
+      - name: Install protoc (Windows)
+        if: runner.os == 'Windows'
+        run: choco install protoc -y
 
       - name: Install cross-compilation tools
         if: matrix.target == 'aarch64-unknown-linux-gnu'
@@ -79,11 +86,18 @@ jobs:
           cargo build --release --target ${{ matrix.target }} -p enigma-cli
           cargo build --release --target ${{ matrix.target }} -p enigma-proxy
 
-      - name: Package
+      - name: Package (Unix)
+        if: runner.os != 'Windows'
         run: |
           cd target/${{ matrix.target }}/release
           tar -czvf ../../../enigma-${{ matrix.target }}.${{ matrix.archive }} enigma enigma-proxy
           cd ../../..
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Compress-Archive -Path target/${{ matrix.target }}/release/enigma.exe, target/${{ matrix.target }}/release/enigma-proxy.exe -DestinationPath enigma-${{ matrix.target }}.${{ matrix.archive }} -Force
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -119,7 +133,7 @@ jobs:
       - name: Flatten artifacts
         run: |
           mkdir -p release
-          find artifacts -type f -name "*.tar.gz" -exec cp {} release/ \;
+          find artifacts -type f \( -name "*.tar.gz" -o -name "*.zip" \) -exec cp {} release/ \;
 
       - name: Create checksums
         run: |
@@ -158,6 +172,9 @@ jobs:
         run: |
           TAG="${{ inputs.tag }}"
           if [ -z "$TAG" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          fi
+          if [ -z "$TAG" ]; then
             TAG="${{ github.event.release.tag_name }}"
           fi
           VERSION="${TAG#v}"
@@ -189,7 +206,7 @@ jobs:
             desc "Multi-cloud encrypted backup with S3 gateway and Raft HA"
             homepage "https://github.com/pszymkowiak/enigma"
             version "VERSION_PLACEHOLDER"
-            license "MIT"
+            license :cannot_represent # Enigma SAL 1.0 (source-available)
 
             on_macos do
               on_intel do
