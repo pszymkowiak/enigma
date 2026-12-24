@@ -184,7 +184,7 @@ impl ReplicatedKeyProvider {
             }
         }
 
-        for (status, maybe_ids) in statuses.iter_mut().zip(per_backend_ids.into_iter()) {
+        for (status, maybe_ids) in statuses.iter_mut().zip(per_backend_ids) {
             if let Some(set) = maybe_ids {
                 status.key_count = set.len();
                 status.missing_key_ids = all_ids.difference(&set).cloned().collect();
