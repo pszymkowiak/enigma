@@ -4,10 +4,6 @@ version.workspace = true
 edition.workspace = true
 description = "Tauri desktop GUI for Enigma"
 
-[lib]
-name = "enigma_gui_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
-
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
