@@ -33,9 +33,11 @@ webbrowser = { workspace = true, optional = true }
 openssl = { workspace = true, optional = true }
 
 [features]
-default = ["browser-open"]
+default = ["browser-open", "onedrive", "gdrive"]
 # Try to open the user's default browser during `enigma auth login` device flow.
 browser-open = ["dep:webbrowser"]
+onedrive = ["enigma-storage/onedrive"]
+gdrive = ["enigma-storage/gdrive"]
 vendored-openssl = ["dep:openssl"]
 azure-keyvault = ["enigma-keys/azure-keyvault"]
 gcp-secretmanager = ["enigma-keys/gcp-secretmanager"]

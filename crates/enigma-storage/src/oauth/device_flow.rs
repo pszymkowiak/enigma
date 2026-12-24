@@ -195,10 +195,13 @@ impl OAuthClient {
                 body,
             })?;
 
-        let verification_uri = parsed
-            .verification_uri
-            .or(parsed.verification_url)
-            .ok_or(OAuthError::MissingField("verification_uri/verification_url"))?;
+        let verification_uri =
+            parsed
+                .verification_uri
+                .or(parsed.verification_url)
+                .ok_or(OAuthError::MissingField(
+                    "verification_uri/verification_url",
+                ))?;
 
         Ok(DeviceAuthorization {
             user_code: parsed.user_code,
@@ -231,10 +234,7 @@ impl OAuthClient {
             let mut form: Vec<(&str, &str)> = vec![
                 ("client_id", self.client_id.as_str()),
                 ("device_code", device_code),
-                (
-                    "grant_type",
-                    "urn:ietf:params:oauth:grant-type:device_code",
-                ),
+                ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
             ];
             if let Some(secret) = &self.client_secret {
                 form.push(("client_secret", secret.as_str()));
@@ -279,9 +279,7 @@ impl OAuthClient {
                     _ => {
                         return Err(OAuthError::Server {
                             status: status.as_u16(),
-                            body: err
-                                .error_description
-                                .unwrap_or_else(|| err.error.clone()),
+                            body: err.error_description.unwrap_or_else(|| err.error.clone()),
                         });
                     }
                 }

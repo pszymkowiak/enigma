@@ -59,10 +59,12 @@ pub async fn init_providers(
 
     // Open the OAuth store lazily — only if at least one OAuth provider is configured.
     #[cfg(any(feature = "onedrive", feature = "gdrive"))]
-    let oauth_store = if provider_configs
-        .iter()
-        .any(|p| matches!(p.provider_type, ProviderType::Onedrive | ProviderType::Gdrive))
-    {
+    let oauth_store = if provider_configs.iter().any(|p| {
+        matches!(
+            p.provider_type,
+            ProviderType::Onedrive | ProviderType::Gdrive
+        )
+    }) {
         Some(open_oauth_store(base_dir, passphrase)?)
     } else {
         None

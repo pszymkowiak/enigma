@@ -10,11 +10,7 @@ use std::time::Duration;
 /// On success or 4xx (other than 429), returns immediately.
 ///
 /// The closure receives an attempt index (0-based) for logging.
-pub async fn with_retry<F, Fut, T, E>(
-    max_attempts: u32,
-    label: &str,
-    mut op: F,
-) -> Result<T, E>
+pub async fn with_retry<F, Fut, T, E>(max_attempts: u32, label: &str, mut op: F) -> Result<T, E>
 where
     F: FnMut(u32) -> Fut,
     Fut: Future<Output = RetryOutcome<T, E>>,
@@ -54,7 +50,10 @@ pub enum RetryOutcome<T, E> {
     /// Non-retryable error — bail out.
     Fatal(E),
     /// Retryable error; optionally pre-computed sleep (from Retry-After header).
-    Retry { error: E, after: Option<Duration> },
+    Retry {
+        error: E,
+        after: Option<Duration>,
+    },
 }
 
 /// Parse a `Retry-After` header value (seconds, or HTTP-date). Returns None on
@@ -74,8 +73,8 @@ fn rand_jitter_ms(max: u64) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicU32, Ordering};
     use std::sync::Arc;
+    use std::sync::atomic::{AtomicU32, Ordering};
 
     #[tokio::test]
     async fn retries_then_succeeds() {

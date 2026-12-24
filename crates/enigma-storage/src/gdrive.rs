@@ -102,14 +102,16 @@ impl GDriveStorageProvider {
         }
         let token = self.access_token().await?;
         // Look up the folder.
-        let q = format!(
-            "name='{FOLDER_NAME}' and mimeType='{FOLDER_MIME}' and trashed=false"
-        );
+        let q = format!("name='{FOLDER_NAME}' and mimeType='{FOLDER_MIME}' and trashed=false");
         let list: serde_json::Value = self
             .http
             .get(format!("{DRIVE_BASE}/files"))
             .bearer_auth(&token)
-            .query(&[("q", q.as_str()), ("spaces", "drive"), ("fields", "files(id)")])
+            .query(&[
+                ("q", q.as_str()),
+                ("spaces", "drive"),
+                ("fields", "files(id)"),
+            ])
             .send()
             .await?
             .error_for_status()?
@@ -238,6 +240,63 @@ impl GDriveStorageProvider {
     }
 }
 
+impl GDriveStorageProvider {
+    /// Google Drive simple/multipart uploads are limited to 5 MiB.
+    const MULTIPART_LIMIT_BYTES: usize = 5 * 1024 * 1024;
+
+    async fn resumable_upload(
+        &self,
+        token: &str,
+        init_url: &str,
+        method: reqwest::Method,
+        metadata: Option<&serde_json::Value>,
+        data: &[u8],
+    ) -> anyhow::Result<Option<String>> {
+        let mut init_req = self
+            .http
+            .request(method, init_url)
+            .bearer_auth(token)
+            .header("X-Upload-Content-Type", "application/octet-stream")
+            .header("X-Upload-Content-Length", data.len().to_string());
+
+        if let Some(meta) = metadata {
+            init_req = init_req.json(meta);
+        }
+
+        let init_resp = init_req.send().await?;
+        if !init_resp.status().is_success() {
+            let status = init_resp.status();
+            let text = init_resp.text().await.unwrap_or_default();
+            anyhow::bail!("Drive resumable upload init failed ({status}): {text}");
+        }
+
+        let session_uri = init_resp
+            .headers()
+            .get(reqwest::header::LOCATION)
+            .and_then(|v| v.to_str().ok())
+            .ok_or_else(|| anyhow::anyhow!("Drive resumable init missing Location header"))?
+            .to_string();
+
+        let put_resp = self
+            .http
+            .put(&session_uri)
+            .header("Content-Type", "application/octet-stream")
+            .header("Content-Length", data.len().to_string())
+            .body(data.to_vec())
+            .send()
+            .await?;
+
+        if !put_resp.status().is_success() {
+            let status = put_resp.status();
+            let text = put_resp.text().await.unwrap_or_default();
+            anyhow::bail!("Drive resumable upload PUT failed ({status}): {text}");
+        }
+
+        let body: serde_json::Value = put_resp.json().await.unwrap_or_default();
+        Ok(body.get("id").and_then(|v| v.as_str()).map(String::from))
+    }
+}
+
 #[async_trait]
 impl StorageProvider for GDriveStorageProvider {
     async fn upload_chunk(&self, key: &str, data: &[u8]) -> anyhow::Result<()> {
@@ -245,9 +304,14 @@ impl StorageProvider for GDriveStorageProvider {
         let folder_id = self.ensure_folder().await?;
         let token = self.access_token().await?;
 
-        // If a file with this name already exists, update its content
-        // (PATCH /upload/drive/v3/files/{id}?uploadType=media).
+        // If a file with this name already exists, update its content.
         if let Some(existing_id) = self.lookup_id(&name).await? {
+            if data.len() > Self::MULTIPART_LIMIT_BYTES {
+                let url = format!("{UPLOAD_BASE}/files/{existing_id}?uploadType=resumable");
+                self.resumable_upload(&token, &url, reqwest::Method::PATCH, None, data)
+                    .await?;
+                return Ok(());
+            }
             let url = format!("{UPLOAD_BASE}/files/{existing_id}?uploadType=media");
             let resp = self
                 .http
@@ -265,12 +329,25 @@ impl StorageProvider for GDriveStorageProvider {
             return Ok(());
         }
 
-        // New file: multipart upload (metadata + bytes in one request).
-        let boundary = format!("enigma_{}", uuid_short());
         let metadata = serde_json::json!({
             "name": name,
             "parents": [folder_id],
         });
+
+        // Use resumable upload for chunks exceeding the 5 MiB multipart limit.
+        if data.len() > Self::MULTIPART_LIMIT_BYTES {
+            let url = format!("{UPLOAD_BASE}/files?uploadType=resumable");
+            let new_id = self
+                .resumable_upload(&token, &url, reqwest::Method::POST, Some(&metadata), data)
+                .await?
+                .ok_or_else(|| anyhow::anyhow!("Drive resumable upload returned no file id"))?;
+            let mut cache = self.file_cache.write().await;
+            cache.insert(name, new_id);
+            return Ok(());
+        }
+
+        // New file <= 5 MiB: multipart upload (metadata + bytes in one request).
+        let boundary = format!("enigma_{}", uuid_short());
         let mut body: Vec<u8> = Vec::with_capacity(data.len() + 512);
         body.extend_from_slice(format!("--{boundary}\r\n").as_bytes());
         body.extend_from_slice(b"Content-Type: application/json; charset=UTF-8\r\n\r\n");

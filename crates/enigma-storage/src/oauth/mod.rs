@@ -53,7 +53,9 @@ impl OAuthProvider {
 
     pub(crate) fn token_url(&self) -> &'static str {
         match self {
-            OAuthProvider::Microsoft => "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+            OAuthProvider::Microsoft => {
+                "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+            }
             OAuthProvider::Google => "https://oauth2.googleapis.com/token",
         }
     }

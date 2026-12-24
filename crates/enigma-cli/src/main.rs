@@ -185,9 +185,7 @@ fn main() -> anyhow::Result<()> {
                 &base_dir,
                 &cli.passphrase,
             )),
-            AuthAction::Status => {
-                rt.block_on(commands::auth::status(&base_dir, &cli.passphrase))
-            }
+            AuthAction::Status => rt.block_on(commands::auth::status(&base_dir, &cli.passphrase)),
             AuthAction::Logout { provider } => {
                 rt.block_on(commands::auth::logout(provider, &base_dir, &cli.passphrase))
             }

@@ -220,7 +220,9 @@ mod tests {
         let path = dir.path().join("oauth_tokens.enc");
 
         let mut store = TokenStore::open_or_create(&path, "correct-horse").unwrap();
-        store.set("onedrive", sample_token("Files.ReadWrite.AppFolder")).unwrap();
+        store
+            .set("onedrive", sample_token("Files.ReadWrite.AppFolder"))
+            .unwrap();
 
         // Drop and reopen.
         drop(store);

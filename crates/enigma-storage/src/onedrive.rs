@@ -13,10 +13,8 @@ use async_trait::async_trait;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
-use crate::oauth::{
-    OAuthClient, OAuthError, OAuthProvider, TokenSet, TokenStore, with_retry,
-};
 use crate::oauth::retry::{RetryOutcome, parse_retry_after};
+use crate::oauth::{OAuthClient, OAuthError, OAuthProvider, TokenSet, TokenStore, with_retry};
 use crate::provider::StorageProvider;
 
 const GRAPH_BASE: &str = "https://graph.microsoft.com/v1.0";
@@ -177,7 +175,10 @@ impl StorageProvider for OneDriveStorageProvider {
             match resp {
                 Ok(r) if r.status().is_success() => match r.bytes().await {
                     Ok(b) => RetryOutcome::Ok(b.to_vec()),
-                    Err(e) => RetryOutcome::Retry { error: anyhow::Error::from(e), after: None },
+                    Err(e) => RetryOutcome::Retry {
+                        error: anyhow::Error::from(e),
+                        after: None,
+                    },
                 },
                 Ok(r) => {
                     let status = r.status();
@@ -189,12 +190,18 @@ impl StorageProvider for OneDriveStorageProvider {
                     let text = r.text().await.unwrap_or_default();
                     let err = anyhow::anyhow!("OneDrive GET {url} -> {status}: {text}");
                     if status.as_u16() == 429 || status.is_server_error() {
-                        RetryOutcome::Retry { error: err, after: retry_after }
+                        RetryOutcome::Retry {
+                            error: err,
+                            after: retry_after,
+                        }
                     } else {
                         RetryOutcome::Fatal(err)
                     }
                 }
-                Err(e) => RetryOutcome::Retry { error: anyhow::Error::from(e), after: None },
+                Err(e) => RetryOutcome::Retry {
+                    error: anyhow::Error::from(e),
+                    after: None,
+                },
             }
         })
         .await?;
@@ -276,7 +283,10 @@ async fn classify(
             let text = r.text().await.unwrap_or_default();
             let err = anyhow::anyhow!("HTTP {status}: {text}");
             if status.as_u16() == 429 || status.is_server_error() {
-                RetryOutcome::Retry { error: err, after: retry_after }
+                RetryOutcome::Retry {
+                    error: err,
+                    after: retry_after,
+                }
             } else {
                 RetryOutcome::Fatal(err)
             }

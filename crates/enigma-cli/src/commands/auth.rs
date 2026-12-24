@@ -16,9 +16,7 @@ fn parse_provider(name: &str) -> Result<OAuthProvider> {
     match name.to_lowercase().as_str() {
         "onedrive" | "one-drive" | "msgraph" => Ok(OAuthProvider::Microsoft),
         "gdrive" | "google-drive" | "googledrive" => Ok(OAuthProvider::Google),
-        other => bail!(
-            "Unknown provider '{other}'. Expected one of: onedrive, gdrive."
-        ),
+        other => bail!("Unknown provider '{other}'. Expected one of: onedrive, gdrive."),
     }
 }
 
@@ -128,13 +126,8 @@ pub async fn status(base_dir: &Path, cli_passphrase: &Option<String>) -> Result<
                 "valid"
             };
             let remaining = (when - now).num_minutes();
-            println!(
-                "  {key}: {state} — access token expires {when} ({remaining} min)"
-            );
-            println!(
-                "    client_id={} scope={}",
-                tokens.client_id, tokens.scope
-            );
+            println!("  {key}: {state} — access token expires {when} ({remaining} min)");
+            println!("    client_id={} scope={}", tokens.client_id, tokens.scope);
         }
     }
     Ok(())
