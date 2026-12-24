@@ -7,7 +7,7 @@ use enigma_core::manifest::ManifestDb;
 
 use super::providers::init_providers;
 
-pub async fn run(base_dir: &Path, dry_run: bool) -> Result<()> {
+pub async fn run(base_dir: &Path, dry_run: bool, cli_passphrase: &Option<String>) -> Result<()> {
     let config_path = EnigmaConfig::default_path(base_dir);
     let config = EnigmaConfig::load(&config_path)?;
     let db = ManifestDb::open(Path::new(&config.enigma.db_path))?;
@@ -64,7 +64,22 @@ pub async fn run(base_dir: &Path, dry_run: bool) -> Result<()> {
     }
 
     // Initialize storage providers for deletion
-    let storage_providers = init_providers(&config.providers, &db).await?;
+    // Resolve passphrase only if oauth providers are configured (avoids a
+    // useless prompt during gc with local/S3-only setups).
+    let needs_pp = config.providers.iter().any(|p| {
+        matches!(
+            p.provider_type,
+            enigma_core::types::ProviderType::Onedrive | enigma_core::types::ProviderType::Gdrive
+        )
+    });
+    let passphrase = if needs_pp && config.enigma.key_provider == "local" {
+        Some(crate::get_passphrase(cli_passphrase)?)
+    } else {
+        None
+    };
+
+    let storage_providers =
+        init_providers(&config.providers, &db, base_dir, passphrase.as_deref()).await?;
 
     let mut deleted = 0u64;
     let mut errors = 0u64;

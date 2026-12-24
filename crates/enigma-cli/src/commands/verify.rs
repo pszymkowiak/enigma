@@ -34,7 +34,8 @@ pub async fn run(backup_id: &str, base_dir: &Path, cli_passphrase: &Option<Strin
     .await?;
 
     // Storage providers
-    let storage_providers = init_providers(&config.providers, &db).await?;
+    let storage_providers =
+        init_providers(&config.providers, &db, base_dir, passphrase.as_deref()).await?;
 
     let files = db.list_backup_files(backup_id)?;
     let mut errors = 0u32;

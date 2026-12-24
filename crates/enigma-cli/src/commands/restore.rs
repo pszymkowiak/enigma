@@ -83,7 +83,8 @@ pub async fn run(
     .await?;
 
     // Initialize storage providers
-    let storage_providers = init_providers(&config.providers, &db).await?;
+    let storage_providers =
+        init_providers(&config.providers, &db, base_dir, passphrase.as_deref()).await?;
 
     // Create destination directory
     std::fs::create_dir_all(dest)?;

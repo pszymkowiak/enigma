@@ -2,7 +2,13 @@
 pub mod azure;
 #[cfg(feature = "gcs")]
 pub mod gcs;
+#[cfg(feature = "gdrive")]
+pub mod gdrive;
 pub mod local;
+#[cfg(feature = "oauth")]
+pub mod oauth;
+#[cfg(feature = "onedrive")]
+pub mod onedrive;
 pub mod provider;
 #[cfg(feature = "s3")]
 pub mod s3;
