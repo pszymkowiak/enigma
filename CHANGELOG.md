@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.5](https://github.com/pszymkowiak/enigma/compare/v0.1.4...v0.1.5) (2026-12-24)
+
+
+### Features
+
+* multi-key-manager replication, self-update, setup wizard, and egui GUI ([#20](https://github.com/pszymkowiak/enigma/issues/20)) ([ea4041f](https://github.com/pszymkowiak/enigma/commit/ea4041f88b83cd3c7df7433c6eb73661eafdd0e0))
+* OneDrive + Google Drive storage backends (OAuth2 device code) ([#13](https://github.com/pszymkowiak/enigma/issues/13)) ([436280c](https://github.com/pszymkowiak/enigma/commit/436280c84916cca5e4e9c862690562e23738e6da))
+
+
+### Bug Fixes
+
+* critical security hardening, config schema fixes, and multi-OS CI/CD ([#15](https://github.com/pszymkowiak/enigma/issues/15)) ([b390798](https://github.com/pszymkowiak/enigma/commit/b390798a025ee7c0c69874a2f796c9c04f92148e))
+
+
+### Performance Improvements
+
+* **raft:** batch log append entries inside a single SQLite transaction ([#17](https://github.com/pszymkowiak/enigma/issues/17)) ([40ee5fb](https://github.com/pszymkowiak/enigma/commit/40ee5fb17cac4cc7de33231d2adf275a10fa02fb))
+
 ## [0.1.4](https://github.com/pszymkowiak/enigma/compare/v0.1.3...v0.1.4) (2026-03-17)
 
 
