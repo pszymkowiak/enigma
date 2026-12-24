@@ -186,19 +186,32 @@ impl RaftLogStorage<TypeConfig> for SqliteLogStore {
             source: StorageIOError::write(&std::io::Error::other(format!("mutex poisoned: {e}"))),
         })?;
 
-        for entry in entries {
-            let data = serde_json::to_vec(&entry).map_err(|e| StorageError::IO {
-                source: StorageIOError::write(&e),
-            })?;
-            let term = entry.log_id.committed_leader_id().term;
-            conn.execute(
-                "INSERT OR REPLACE INTO raft_log (log_index, term, entry) VALUES (?1, ?2, ?3)",
-                rusqlite::params![entry.log_id.index, term, data],
-            )
-            .map_err(|e| StorageError::IO {
-                source: StorageIOError::write(&e),
-            })?;
+        let tx = conn.unchecked_transaction().map_err(|e| StorageError::IO {
+            source: StorageIOError::write(&e),
+        })?;
+        {
+            let mut stmt = tx
+                .prepare_cached(
+                    "INSERT OR REPLACE INTO raft_log (log_index, term, entry) VALUES (?1, ?2, ?3)",
+                )
+                .map_err(|e| StorageError::IO {
+                    source: StorageIOError::write(&e),
+                })?;
+
+            for entry in entries {
+                let data = serde_json::to_vec(&entry).map_err(|e| StorageError::IO {
+                    source: StorageIOError::write(&e),
+                })?;
+                let term = entry.log_id.committed_leader_id().term;
+                stmt.execute(rusqlite::params![entry.log_id.index, term, data])
+                    .map_err(|e| StorageError::IO {
+                        source: StorageIOError::write(&e),
+                    })?;
+            }
         }
+        tx.commit().map_err(|e| StorageError::IO {
+            source: StorageIOError::write(&e),
+        })?;
 
         // Signal that the data is flushed (SQLite WAL guarantees durability)
         callback.log_io_completed(Ok(()));
