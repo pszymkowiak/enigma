@@ -5,6 +5,7 @@ pub mod network;
 pub mod state_machine;
 pub mod types;
 
+#[allow(clippy::result_large_err)]
 pub mod proto {
     tonic::include_proto!("enigma.raft");
 }

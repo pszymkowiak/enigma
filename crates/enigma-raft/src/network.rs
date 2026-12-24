@@ -61,6 +61,7 @@ pub struct EnigmaNetwork {
 }
 
 impl EnigmaNetwork {
+    #[allow(clippy::result_large_err)]
     async fn client(
         &self,
     ) -> Result<

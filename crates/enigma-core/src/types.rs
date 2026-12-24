@@ -19,7 +19,7 @@ impl ChunkHash {
     /// Storage key path: `enigma/chunks/ab/cd/{full_hex}`
     pub fn storage_key(&self) -> String {
         let hex = self.to_hex();
-        format!("enigma/chunks/{}/{}/{}", &hex[..2], &hex[2..4], &hex)
+        format!("enigma/chunks/{}/{}/{}", &hex[..2], &hex[2..4], hex)
     }
 }
 

@@ -60,7 +60,7 @@ data:
 
     [[providers]]
     name = "rustfs-1"
-    provider_type = "S3Compatible"
+    type = "S3Compatible"
     bucket = "enigma-chunks"
     endpoint_url = "http://rustfs-1.enigma-test.svc.cluster.local:9000"
     path_style = true
@@ -70,7 +70,7 @@ data:
 
     [[providers]]
     name = "rustfs-2"
-    provider_type = "S3Compatible"
+    type = "S3Compatible"
     bucket = "enigma-chunks"
     endpoint_url = "http://rustfs-2.enigma-test.svc.cluster.local:9000"
     path_style = true
@@ -80,7 +80,7 @@ data:
 
     [[providers]]
     name = "rustfs-3"
-    provider_type = "S3Compatible"
+    type = "S3Compatible"
     bucket = "enigma-chunks"
     endpoint_url = "http://rustfs-3.enigma-test.svc.cluster.local:9000"
     path_style = true

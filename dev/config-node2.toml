@@ -35,7 +35,7 @@ addr = "enigma-2:9000"
 
 [[providers]]
 name = "rustfs-1"
-provider_type = "S3Compatible"
+type = "S3Compatible"
 bucket = "enigma-chunks"
 endpoint_url = "http://rustfs-1:9000"
 path_style = true
@@ -45,7 +45,7 @@ weight = 1
 
 [[providers]]
 name = "rustfs-2"
-provider_type = "S3Compatible"
+type = "S3Compatible"
 bucket = "enigma-chunks"
 endpoint_url = "http://rustfs-2:9000"
 path_style = true
@@ -55,7 +55,7 @@ weight = 1
 
 [[providers]]
 name = "rustfs-3"
-provider_type = "S3Compatible"
+type = "S3Compatible"
 bucket = "enigma-chunks"
 endpoint_url = "http://rustfs-3:9000"
 path_style = true
