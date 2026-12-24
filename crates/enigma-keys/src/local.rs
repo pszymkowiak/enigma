@@ -348,6 +348,31 @@ impl KeyProvider for LocalKeyProvider {
         Ok(managed)
     }
 
+    async fn store_key(&mut self, key: &ManagedKey) -> anyhow::Result<()> {
+        use subtle::ConstantTimeEq;
+
+        if let Some(existing) = self.keystore.keys.iter().find(|k| k.id == key.id) {
+            if bool::from(existing.key.ct_eq(&key.key)) {
+                return Ok(());
+            }
+            anyhow::bail!(
+                "Key ID conflict for '{}': existing key bytes differ from replicated key",
+                key.id
+            );
+        }
+
+        let stored = StoredKey {
+            id: key.id.clone(),
+            key: key.key,
+            ml_kem_ct: Vec::new(),
+            created_at: key.created_at.clone(),
+        };
+        self.keystore.current_key_id = key.id.clone();
+        self.keystore.keys.push(stored);
+        self.save()?;
+        Ok(())
+    }
+
     async fn rotate_key(&mut self) -> anyhow::Result<ManagedKey> {
         self.create_key().await
     }

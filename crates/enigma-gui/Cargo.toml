@@ -1,0 +1,15 @@
+[package]
+name = "enigma-gui"
+version.workspace = true
+edition.workspace = true
+description = "100% Rust desktop GUI for Enigma built with egui/eframe"
+
+[[bin]]
+name = "enigma-gui"
+path = "src/main.rs"
+
+[dependencies]
+enigma-core.workspace = true
+anyhow.workspace = true
+eframe = "0.31"
+egui = "0.31"
