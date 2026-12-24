@@ -66,6 +66,16 @@ impl Drop for TokenStore {
     }
 }
 
+impl std::fmt::Debug for TokenStore {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TokenStore")
+            .field("path", &self.path)
+            .field("key", &"[REDACTED]")
+            .field("providers", &self.file.tokens.keys().collect::<Vec<_>>())
+            .finish()
+    }
+}
+
 impl TokenStore {
     /// Open an existing store or create a new empty one. The passphrase is
     /// only used here and is not retained.
