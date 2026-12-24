@@ -312,6 +312,17 @@ impl ManifestDb {
 
     /// Insert a new chunk or increment its ref_count if it already exists.
     /// Returns true if inserted (new), false if already existed (dedup).
+    /// Fast-path deduplication check: if a chunk with `hash` already exists,
+    /// atomically increment its ref_count and return `true` so callers can skip
+    /// compression, encryption, and upload entirely.
+    pub fn try_increment_chunk_ref(&self, hash: &str) -> Result<bool> {
+        let updated = self.conn.execute(
+            "UPDATE chunks SET ref_count = ref_count + 1 WHERE hash = ?1",
+            params![hash],
+        )?;
+        Ok(updated > 0)
+    }
+
     /// Uses an atomic upsert (INSERT ... ON CONFLICT) to avoid TOCTOU races.
     #[allow(clippy::too_many_arguments)]
     pub fn insert_or_dedup_chunk(
@@ -1014,6 +1025,27 @@ mod tests {
 
         let backups = db.list_backups().unwrap();
         assert_eq!(backups.len(), 2);
+    }
+
+    #[test]
+    fn try_increment_chunk_ref_fast_path() {
+        let db = ManifestDb::open_in_memory().unwrap();
+        let pid = db
+            .insert_provider("local", "Local", "bucket", None, 1)
+            .unwrap();
+        assert!(!db.try_increment_chunk_ref("missing").unwrap());
+        let is_new = db
+            .insert_or_dedup_chunk("abc", &[1u8; 12], "k1", pid, "k/abc", 10, 26, None)
+            .unwrap();
+        assert!(is_new);
+        assert!(db.try_increment_chunk_ref("abc").unwrap());
+        let ref_count: u64 = db
+            .conn()
+            .query_row("SELECT ref_count FROM chunks WHERE hash = 'abc'", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(ref_count, 2);
     }
 
     #[test]

@@ -207,6 +207,13 @@ async fn run_backup_inner(
             let hash_hex = chunk.hash.to_hex();
             total_chunks += 1;
 
+            // Fast-path dedup: skip compression, encryption, and upload if chunk already exists
+            if db.try_increment_chunk_ref(&hash_hex)? {
+                dedup_chunks += 1;
+                db.insert_file_chunk(file_id, &hash_hex, idx as u32, chunk.offset)?;
+                continue;
+            }
+
             let storage_key = chunk.hash.storage_key();
 
             // Pick providers for replication

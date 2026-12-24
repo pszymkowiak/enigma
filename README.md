@@ -50,12 +50,15 @@ The hash is always computed on the **original plaintext**, so deduplication work
 | Crate | Role |
 |-------|------|
 | **enigma-core** | Chunking (FastCDC / Fixed), crypto (AES-256-GCM), dedup (SHA-256), compression (zstd), distributor, manifest (SQLite), config (TOML) |
-| **enigma-storage** | `StorageProvider` trait + implementations: Local, S3, S3-compatible, Azure Blob, GCS |
-| **enigma-keys** | `KeyProvider` trait + local hybrid post-quantum (Argon2id + ML-KEM-768), Azure Key Vault, GCP Secret Manager, AWS Secrets Manager |
-| **enigma-cli** | CLI binary (`enigma`) — init, backup, restore, verify, list, status, config, gc, encrypt-cred |
+| **enigma-storage** | `StorageProvider` trait + implementations: Local, S3, S3-compatible, Azure Blob, GCS, OneDrive, Google Drive |
+| **enigma-keys** | `KeyProvider` trait + local hybrid post-quantum (Argon2id + ML-KEM-768), multi-vault `ReplicatedKeyProvider`, Azure Key Vault, GCP Secret Manager, AWS Secrets Manager |
+| **enigma-cli** | CLI binary (`enigma`) — setup, init, backup, restore, verify, list, status, config, gc, keys, auth, update, encrypt-cred |
+| **enigma-gui** | 100% Rust desktop GUI (`egui` / `eframe`) — Dashboard, Backups, Key Managers, Providers, Settings |
 | **enigma-s3** | S3 frontend built on s3s v0.11 — PutObject, GetObject, HeadObject, DeleteObject, ListObjectsV2, buckets, multipart |
 | **enigma-raft** | Raft consensus (openraft v0.9 + tonic gRPC) — state machine wrapping ManifestDb for HA metadata replication |
 | **enigma-proxy** | Binary combining S3 gateway + Raft — single-node or cluster mode |
+
+For full operational guides (multi-key-manager replication, self-upgrade, OAuth2 device login, Windows/macOS/Linux installs), see [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 ## Features
 
