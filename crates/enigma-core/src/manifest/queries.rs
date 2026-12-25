@@ -1031,7 +1031,7 @@ mod tests {
     fn try_increment_chunk_ref_fast_path() {
         let db = ManifestDb::open_in_memory().unwrap();
         let pid = db
-            .insert_provider("local", "Local", "bucket", None, 1)
+            .insert_provider("local", ProviderType::Local, "bucket", None, 1)
             .unwrap();
         assert!(!db.try_increment_chunk_ref("missing").unwrap());
         let is_new = db
